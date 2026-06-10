@@ -1,0 +1,171 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global safety net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- PRIMITIVE UTILITIES ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAuthVerified() {
+      return isSignedIn();
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- VALIDATION BLUEPRINTS ---
+    function isValidUser(data) {
+      return data.uid == request.auth.uid &&
+             data.email is string && data.email.size() <= 200 &&
+             (data.displayName == null || (data.displayName is string && data.displayName.size() <= 200)) &&
+             (data.monthlyIncome == null || data.monthlyIncome is number);
+    }
+
+    function isValidTransaction(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             (data.merchant == null || (data.merchant is string && data.merchant.size() <= 150)) &&
+             data.amount is number &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
+             data.type is string && (data.type == 'income' || data.type == 'expense') &&
+             data.date is string && data.date.size() <= 100 &&
+             (data.isImpulsive == null || data.isImpulsive is bool) &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidBudget(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 100 &&
+             data.limit is number && data.limit >= 0 &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidSavingsGoal(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.target is number && data.target >= 0 &&
+             data.current is number && data.current >= 0 &&
+             data.deadline is string && data.deadline.size() <= 100 &&
+             data.userId == request.auth.uid;
+    }
+
+    function isValidTask(data) {
+      return data.id is string && data.id.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             (data.description == null || (data.description is string && data.description.size() <= 1000)) &&
+             data.completed is bool &&
+             data.priority is string && (data.priority == 'low' || data.priority == 'medium' || data.priority == 'high') &&
+             data.status is string && (data.status == 'pending' || data.status == 'completed') &&
+             (data.dueDate == null || (data.dueDate is string && data.dueDate.size() <= 100)) &&
+             data.userId == request.auth.uid;
+    }
+
+    // --- COLLECTION MATCHES ---
+
+    // USERS COLLECTION
+    match /users/{userId} {
+      allow get: if isAuthVerified() && userId == request.auth.uid;
+      allow create: if isAuthVerified() && userId == request.auth.uid && isValidUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAuthVerified() && userId == request.auth.uid && isValidUser(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAuthVerified() && userId == request.auth.uid;
+    }
+
+    // TRANSACTIONS COLLECTION
+    match /transactions/{transactionId} {
+      allow get: if isAuthVerified() && existing().userId == request.auth.uid;
+      allow list: if isAuthVerified() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isAuthVerified() && isValidId(transactionId) && 
+                    incoming().userId == request.auth.uid && 
+                    isValidTransaction(incoming()) && 
+                    incoming().createdAt == request.time && 
+                    incoming().updatedAt == request.time;
+                    
+      allow update: if isAuthVerified() && isValidId(transactionId) && 
+                    existing().userId == request.auth.uid && 
+                    incoming().userId == request.auth.uid && 
+                    isValidTransaction(incoming()) && 
+                    incoming().createdAt == existing().createdAt && 
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasAny(['title', 'merchant', 'amount', 'category', 'type', 'date', 'isImpulsive', 'updatedAt']);
+                    
+      allow delete: if isAuthVerified() && existing().userId == request.auth.uid;
+    }
+
+    // BUDGETS COLLECTION
+    match /budgets/{budgetId} {
+      allow get: if isAuthVerified() && existing().userId == request.auth.uid;
+      allow list: if isAuthVerified() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isAuthVerified() && isValidId(budgetId) && 
+                    incoming().userId == request.auth.uid && 
+                    isValidBudget(incoming()) && 
+                    incoming().createdAt == request.time;
+                    
+      allow update: if isAuthVerified() && isValidId(budgetId) && 
+                    existing().userId == request.auth.uid && 
+                    incoming().userId == request.auth.uid && 
+                    isValidBudget(incoming()) && 
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().diff(existing()).affectedKeys().hasAny(['category', 'limit']);
+                    
+      allow delete: if isAuthVerified() && existing().userId == request.auth.uid;
+    }
+
+    // SAVINGS GOALS COLLECTION
+    match /savingsGoals/{goalId} {
+      allow get: if isAuthVerified() && existing().userId == request.auth.uid;
+      allow list: if isAuthVerified() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isAuthVerified() && isValidId(goalId) && 
+                    incoming().userId == request.auth.uid && 
+                    isValidSavingsGoal(incoming()) && 
+                    incoming().createdAt == request.time;
+                    
+      allow update: if isAuthVerified() && isValidId(goalId) && 
+                    existing().userId == request.auth.uid && 
+                    incoming().userId == request.auth.uid && 
+                    isValidSavingsGoal(incoming()) && 
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().diff(existing()).affectedKeys().hasAny(['title', 'target', 'current', 'deadline']);
+                    
+      allow delete: if isAuthVerified() && existing().userId == request.auth.uid;
+    }
+
+    // TASKS COLLECTION
+    match /tasks/{taskId} {
+      allow get: if isAuthVerified() && existing().userId == request.auth.uid;
+      allow list: if isAuthVerified() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isAuthVerified() && isValidId(taskId) && 
+                    incoming().userId == request.auth.uid && 
+                    isValidTask(incoming()) && 
+                    incoming().createdAt == request.time &&
+                    incoming().updatedAt == request.time;
+                    
+      allow update: if isAuthVerified() && isValidId(taskId) && 
+                    existing().userId == request.auth.uid && 
+                    incoming().userId == request.auth.uid && 
+                    isValidTask(incoming()) && 
+                    incoming().createdAt == existing().createdAt &&
+                    incoming().updatedAt == request.time &&
+                    incoming().diff(existing()).affectedKeys().hasAny(['title', 'description', 'completed', 'priority', 'status', 'dueDate', 'updatedAt']);
+                    
+      allow delete: if isAuthVerified() && existing().userId == request.auth.uid;
+    }
+  }
+}

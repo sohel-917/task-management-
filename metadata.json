@@ -1,0 +1,6 @@
+{
+  "name": "Financial Behavior Analyzer",
+  "description": "An AI-powered fintech behavior analysis platform. Detects budget overruns, impulsive expenditures, and category anomalies with actionable savings rescue gameplans.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "users": {
+      "title": "User",
+      "description": "User profile containing basic info, visual preferences, and financial metadata.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique identifier of the authenticated user." },
+        "email": { "type": "string", "description": "Email address of the user." },
+        "displayName": { "type": "string", "description": "The displayed name of the user." },
+        "monthlyIncome": { "type": "number", "description": "Declared monthly baseline income." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp indicating document creation." }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "transactions": {
+      "title": "Transaction",
+      "description": "A financial transaction record representing an income or expense.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique transaction record identifier." },
+        "title": { "type": "string", "description": "Title, reference, or item description." },
+        "merchant": { "type": "string", "description": "The retailer, supplier, or payer." },
+        "amount": { "type": "number", "description": "Transaction value in local currency." },
+        "category": { "type": "string", "description": "Transaction category, e.g. Food, Utilities, Shopping." },
+        "type": { "type": "string", "enum": ["income", "expense"], "description": "Direction of flow." },
+        "date": { "type": "string", "format": "date", "description": "Calendar date of transaction." },
+        "isImpulsive": { "type": "boolean", "description": "Flag indicating if transaction was an unplanned impulse spend." },
+        "userId": { "type": "string", "description": "Unique identifier of owner user." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Database insertion timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Database modification timestamp." }
+      },
+      "required": ["id", "title", "amount", "category", "type", "date", "userId", "createdAt", "updatedAt"]
+    },
+    "budgets": {
+      "title": "BudgetLimit",
+      "description": "A spending budget limit configured for a specific expenditure category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique budget identifier." },
+        "category": { "type": "string", "description": "App category for which this limit applies." },
+        "limit": { "type": "number", "description": "Maximum spending threshold allowed." },
+        "userId": { "type": "string", "description": "Associated user identifier." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Database creation timestamp." }
+      },
+      "required": ["id", "category", "limit", "userId", "createdAt"]
+    },
+    "savingsGoals": {
+      "title": "SavingsGoal",
+      "description": "A target budget savings objective with target value and deadline.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier." },
+        "title": { "type": "string", "description": "Subject or title of goal, e.g. Emergency Fund." },
+        "target": { "type": "number", "description": "Total target amount." },
+        "current": { "type": "number", "description": "Currently accumulated amount." },
+        "deadline": { "type": "string", "format": "date", "description": "Goal target complete date." },
+        "userId": { "type": "string", "description": "Associated user identifier." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Record creation timestamp." }
+      },
+      "required": ["id", "title", "target", "current", "deadline", "userId", "createdAt"]
+    },
+    "tasks": {
+      "title": "Task",
+      "description": "A user-created task with status and deadlines.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier for the task." },
+        "title": { "type": "string", "description": "The title or action statement for the task." },
+        "description": { "type": "string", "description": "Extended details about the task." },
+        "completed": { "type": "boolean", "description": "Whether the task has been marked completed." },
+        "priority": { "type": "string", "enum": ["low", "medium", "high"], "description": "Task priority level." },
+        "status": { "type": "string", "enum": ["pending", "completed"], "description": "Task completion state." },
+        "dueDate": { "type": "string", "format": "date", "description": "Optional completion deadline." },
+        "userId": { "type": "string", "description": "Associated user identifier." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Record creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update timestamp." }
+      },
+      "required": ["id", "title", "completed", "priority", "status", "userId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "users",
+      "description": "Individual profiles and settings."
+    },
+    "transactions/{transactionId}": {
+      "schema": "transactions",
+      "description": "User transactions list data."
+    },
+    "budgets/{budgetId}": {
+      "schema": "budgets",
+      "description": "Category monthly expenditure caps."
+    },
+    "savingsGoals/{goalId}": {
+      "schema": "savingsGoals",
+      "description": "Target financial cushions."
+    },
+    "tasks/{taskId}": {
+      "schema": "tasks",
+      "description": "Individual task records to be completed by the user."
+    }
+  }
+}
